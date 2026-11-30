@@ -583,7 +583,7 @@ escort(new V(-150, 66, -135), '#d4a440', 'L\'Éclaireur'); escort(new V(115, 36,
 let online = false, counts = {}, MISS = [], ERRS = [], NLIV = 0, seenValid = null;
 const parle = t => { if (!VOIX || !('speechSynthesis' in window)) return; try { const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = .95; u.pitch = .7; speechSynthesis.cancel(); speechSynthesis.speak(u) } catch (e) { } };
 async function poll() {
-  try { const res = await fetch(`${N8N}/webhook/qdgz-statut`, { cache: 'no-store' }); const j = await res.json(); const L = Array.isArray(j) ? j : (j.missions || []); counts = {}; MISS = L; ERRS = j.erreurs || []; NLIV = j.livrables || 0;
+  try { const res = await fetch(`${N8N}/webhook/qdgz-statut`, { cache: 'no-store' }); const j = await res.json(); const L = Array.isArray(j) ? j : (j.missions || []); counts = {}; MISS = L; { const lim = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10); ERRS = (j.erreurs || []).filter(e => /^\d{4}-\d\d-\d\d/.test(e.date || '') && e.date.slice(0, 10) >= lim && /Erreur/.test(e.texte || '')) } NLIV = j.livrables || 0;
     L.forEach(m => { const c = counts[m.agent] || (counts[m.agent] = { a_faire: 0, en_cours: 0, a_valider: 0, valide: 0 }); if (c[m.statut] != null) c[m.statut]++ }); online = true
     const nowValid = new Set(L.filter(m => m.statut === 'a_valider').map(m => m.file));
     if (seenValid) nowValid.forEach(f => { if (!seenValid.has(f)) { const m = L.find(x => x.file === f), a = AGENTS.find(q => q.code === m.agent); log(`✅ ${m.agent} a terminé : ${m.sujet}`); parle(`Capitaine, ${a ? 'le ' + a.fonction.toLowerCase() : m.agent} a terminé sa mission : ${m.sujet}. Le livrable attend ta validation.`) } });
