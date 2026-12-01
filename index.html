@@ -39,7 +39,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1430;color:var(--in
 #loadT{font:700 44px Georgia,serif;letter-spacing:.3em;color:var(--or);text-shadow:0 0 24px #e8b04a88}#loadS{font:13px Georgia,serif;letter-spacing:.1em;opacity:.8;margin:6px 0 16px}
 #loadBar{width:220px;height:4px;margin:0 auto;background:#ffffff22;border-radius:3px;overflow:hidden}#loadBar i{display:block;height:100%;width:30%;background:var(--or);animation:ld 1.2s infinite ease-in-out}@keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
 #cfg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:380px;max-width:calc(100% - 24px);padding:14px 16px;border-radius:12px;background:#120b06f6;border:1px solid #e8b04a88;display:none;z-index:8;font-size:14px;box-shadow:0 10px 40px #000b}
-#cfg h2{margin:0 0 4px;font:700 20px Georgia,serif;color:var(--or)}#cfg input[type=text],#cfg input:not([type]){width:100%;box-sizing:border-box;background:#0009;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:7px;font:13px system-ui;margin-top:3px}
+#cfg h2{margin:0 0 4px;font:700 20px Georgia,serif;color:var(--or)}#cfg input[type=text],#cfg input:not([type]),#cfg input[type=password]{width:100%;box-sizing:border-box;background:#0009;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:7px;font:13px system-ui;margin-top:3px}
 #cfg .k{opacity:.75;font-size:12px;margin-top:9px;display:block}#cx{float:right;background:none;border:0;color:var(--ink);font-size:18px;cursor:pointer}
 #pMis{margin:6px 0 2px}#pMis .m{display:flex;align-items:center;gap:6px;padding:5px 7px;margin-top:4px;border-radius:7px;background:#0007;border-left:3px solid var(--s,#888);font-size:12px}#pMis .m span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pMis .m button,#pMis .m a{font:12px system-ui;padding:3px 7px;border-radius:6px;border:1px solid #e8b04a66;background:#1a1008;color:var(--ink);cursor:pointer;text-decoration:none}
@@ -79,6 +79,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1430;color:var(--in
 <div id="log"></div>
 <div id="load"><div id="loadBox"><div id="loadLogo"></div><div id="loadT">QDGZ</div><div id="loadS">Le galion prend la mer des nuages…</div><div id="loadBar"><i></i></div></div></div>
 <div id="cfg"><button id="cx">✕</button><h2>⚙ Réglages</h2>
+ <div class="k">🌐 Adresse fixe du galion (ngrok, voir .env) — remplace les deux adresses ci-dessous</div><input id="cApi" placeholder="https://ton-galion.ngrok-free.app">
+ <div class="k">🔑 Clé secrète (QDGZ_CLE dans le fichier .env du dossier qg)</div><input id="cCle" type="password" placeholder="colle la clé ici">
  <div class="k">Adresse de N8N (salle des machines)</div><input id="cN8" placeholder="http://localhost:5678">
  <div class="k">Adresse d'Ollama (cerveau d'ULTRON)</div><input id="cOl" placeholder="http://localhost:11434">
  <div class="k">Sur ce PC : laisse vide. Depuis ton téléphone ou en ligne : lance <b>URL-PUBLIQUE.bat</b> sur ton PC et colle les deux adresses.</div>
@@ -105,7 +107,10 @@ const NOM_QG = "QDGZ";
 const HOTE = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname) ? location.hostname : "localhost";
 const LS = k => { try { return localStorage.getItem(k) || '' } catch (e) { return '' } }, LSset = (k, v) => { try { localStorage.setItem(k, v) } catch (e) { } };
 const clean = u => u.trim().replace(/\/+$/, '');
-let N8N = clean(LS('qdgz.n8n')) || `http://${HOTE}:5678`, OLL = clean(LS('qdgz.ollama')) || `http://${HOTE}:11434`, VOIX = LS('qdgz.voix') === '1', LEGER = LS('qdgz.leger') === '1';
+{ const f0 = window.fetch.bind(window); window.fetch = (u, o = {}) => { if (typeof API === 'string' && API && String(u).startsWith(API)) { o = { ...o, mode: 'cors', headers: { ...(o.headers || {}), 'x-qdgz-cle': CLE, 'ngrok-skip-browser-warning': '1' } } } return f0(u, o) } }
+const LOCAL = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname), SURTUNNEL = !LOCAL && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
+let API = clean(LS('qdgz.api')) || (SURTUNNEL ? location.origin : ''), CLE = LS('qdgz.cle');
+let N8N = API ? API + '/api/n8n' : clean(LS('qdgz.n8n')) || `http://${HOTE}:5678`, OLL = API ? API + '/api/ollama' : clean(LS('qdgz.ollama')) || `http://${HOTE}:11434`, VOIX = LS('qdgz.voix') === '1', LEGER = LS('qdgz.leger') === '1';
 const CAPITAINE = { code: "ULTRON", fonction: "Capitaine", piece: "Passerelle", couleur: "#ff2a2a",
   role: "Capitaine du QDGZ : reçoit les ordres de Sacha, les répartit entre les salles, surveille l'avancement et fait le rapport." };
 // étage 1 = pont des officiers, étage 2 = pont des ateliers, étage 3 = cale
@@ -620,7 +625,7 @@ function mRow(m) { const ob = 'obsidian://open?vault=ULTRON-Vault&file=' + encod
   return `<div class="m" style="--s:${STC[m.statut] || '#888'}"><span title="${m.file}"><b>${STT[m.statut] || m.statut}</b> · ${m.sujet}${sel === AU ? ' <small>(' + m.agent + ')</small>' : ''}</span>${lv}${act}<a href="${ob}" title="Ouvrir la mission dans Obsidian">📓</a></div>` }
 window.__val = async (file, statut, ask) => { let note = ''; if (ask) { note = prompt('Que faut-il refaire ou corriger ?') || ''; if (!note) return }
   try { const j = await (await fetch(`${N8N}/webhook/qdgz-valider?` + new URLSearchParams({ file, statut, note }))).json(); if (j.ok) { log(statut === 'valide' ? `✅ Mission validée : ${file}` : `🔁 Mission renvoyée à l'agent`); parle(statut === 'valide' ? 'Mission validée, capitaine.' : 'Bien reçu, la mission repart.'); poll() } else log('⚠ ' + (j.err || 'refus')) } catch (e) { log('⚠ N8N injoignable') } };
-$('#pRun').onclick = async () => { try { await fetch(`${N8N}/webhook/qdgz-lancer`, { mode: 'no-cors' }); log('⚡ ULTRON part traiter les missions « à faire » (quelques minutes)'); parle('À vos ordres. Je traite les missions.'); AU.statut = 'travail'; setTimeout(poll, 20000) } catch (e) { log('⚠ N8N injoignable') } };
+$('#pRun').onclick = async () => { try { await fetch(`${N8N}/webhook/qdgz-lancer`, { mode: API ? 'cors' : 'no-cors' }); log('⚡ ULTRON part traiter les missions « à faire » (quelques minutes)'); parle('À vos ordres. Je traite les missions.'); AU.statut = 'travail'; setTimeout(poll, 20000) } catch (e) { log('⚠ N8N injoignable') } };
 const W = v => GR.localToWorld(v), view = (R) => ({ pos: W(new V(R.cx + 3, R.y + 5, R.zf + 15)), tg: W(new V(R.cx, R.y + 2.4, R.zb + 2.5)) });
 function select(a) { sel = a; tgt = a; $('#panel').style.display = 'block'; fillPanel(); fly = a === AU ? { pos: W(new V(-10, 31, 20)), tg: W(new V(-24, 25, 0)) } : view(a.R) }
 function selectRoom(R) { sel = R; tgt = R.def.id === 'conseil' ? AU : null; $('#panel').style.display = 'block'; fillPanel(); fly = view(R) }
@@ -628,17 +633,17 @@ $('#x').onclick = () => { sel = tgt = null; $('#panel').style.display = 'none' }
 $('#pI').oninput = fillPanel;
 $('#pGo').onclick = async () => { if (!tgt) return; const txt = $('#pI').value.trim(); if (!txt) return $('#pI').focus();
   const u = `${N8N}/webhook/qdgz-mission?` + new URLSearchParams({ agent: tgt.d.code, sujet: txt.slice(0, 40), consigne: txt, source: 'qg-qdgz' });
-  try { await fetch(u, { mode: 'no-cors' }); log(`📜 Ordre transmis à ${tgt.d.code} (${tgt.d.fonction.toLowerCase()})`); $('#pI').value = ''; setTimeout(poll, 4000) } catch (e) { log('⚠ N8N injoignable : lance LANCER-N8N.bat') } };
+  try { await fetch(u, { mode: API ? 'cors' : 'no-cors' }); log(`📜 Ordre transmis à ${tgt.d.code} (${tgt.d.fonction.toLowerCase()})`); $('#pI').value = ''; setTimeout(poll, 4000) } catch (e) { log('⚠ N8N injoignable : lance LANCER-N8N.bat') } };
 let ollama = false;
 async function pollOllama() { try { const j = await (await fetch(`${OLL}/api/tags`, { cache: 'no-store' })).json(); const m = (j.models || []).map(x => x.name); ollama = m.some(n => n.startsWith('qwen2.5'));
     $('#oll').textContent = ollama ? '● Ollama prêt' : '◐ Ollama : modèle en téléchargement'; $('#oll').style.color = ollama ? '#7CFC9A' : '#ffd27a' } catch (e) { ollama = false; $('#oll').textContent = '○ Ollama hors ligne'; $('#oll').style.color = '#ffb0b8' } }
 pollOllama(); setInterval(pollOllama, 30000);
-$('#bCfg').onclick = () => { $('#cN8').value = LS('qdgz.n8n'); $('#cOl').value = LS('qdgz.ollama'); $('#cVx').checked = VOIX; $('#cLo').checked = LEGER; $('#cRes').textContent = ''; $('#cfg').style.display = 'block' };
+$('#bCfg').onclick = () => { $('#cApi').value = LS('qdgz.api'); $('#cCle').value = CLE; $('#cN8').value = LS('qdgz.n8n'); $('#cOl').value = LS('qdgz.ollama'); $('#cVx').checked = VOIX; $('#cLo').checked = LEGER; $('#cRes').textContent = ''; $('#cfg').style.display = 'block' };
 $('#cx').onclick = () => $('#cfg').style.display = 'none';
-$('#cOk').onclick = () => { LSset('qdgz.n8n', clean($('#cN8').value)); LSset('qdgz.ollama', clean($('#cOl').value)); LSset('qdgz.voix', $('#cVx').checked ? '1' : '0'); const lo = $('#cLo').checked ? '1' : '0', reload = lo !== (LEGER ? '1' : '0'); LSset('qdgz.leger', lo);
-  N8N = clean($('#cN8').value) || `http://${HOTE}:5678`; OLL = clean($('#cOl').value) || `http://${HOTE}:11434`; VOIX = $('#cVx').checked; if (VOIX) parle('Voix activée, capitaine.'); $('#cfg').style.display = 'none'; log('⚙ Réglages enregistrés'); poll(); pollOllama(); if (reload) location.reload() };
-$('#cTest').onclick = async () => { const n = clean($('#cN8').value) || `http://${HOTE}:5678`, o = clean($('#cOl').value) || `http://${HOTE}:11434`; let a = '…', b = '…'; $('#cRes').textContent = 'Test…';
-  try { const j = await (await fetch(`${n}/webhook/qdgz-statut`, { cache: 'no-store' })).json(); a = `N8N ✔ (${(j.missions || []).length} missions)` } catch (e) { a = 'N8N ✖ (lance LANCER-TOUT.bat, ou vérifie l\'adresse)' }
+$('#cOk').onclick = () => { LSset('qdgz.api', clean($('#cApi').value)); LSset('qdgz.cle', $('#cCle').value.trim()); API = clean($('#cApi').value) || (SURTUNNEL ? location.origin : ''); CLE = $('#cCle').value.trim(); LSset('qdgz.n8n', clean($('#cN8').value)); LSset('qdgz.ollama', clean($('#cOl').value)); LSset('qdgz.voix', $('#cVx').checked ? '1' : '0'); const lo = $('#cLo').checked ? '1' : '0', reload = lo !== (LEGER ? '1' : '0'); LSset('qdgz.leger', lo);
+  N8N = API ? API + '/api/n8n' : clean($('#cN8').value) || `http://${HOTE}:5678`; OLL = API ? API + '/api/ollama' : clean($('#cOl').value) || `http://${HOTE}:11434`; VOIX = $('#cVx').checked; if (VOIX) parle('Voix activée, capitaine.'); $('#cfg').style.display = 'none'; log('⚙ Réglages enregistrés'); poll(); pollOllama(); if (reload) location.reload() };
+$('#cTest').onclick = async () => { const ap = clean($('#cApi').value) || (SURTUNNEL ? location.origin : ''); if (ap) { API = ap; CLE = $('#cCle').value.trim() } const n = ap ? ap + '/api/n8n' : clean($('#cN8').value) || `http://${HOTE}:5678`, o = ap ? ap + '/api/ollama' : clean($('#cOl').value) || `http://${HOTE}:11434`; let a = '…', b = '…'; $('#cRes').textContent = 'Test…';
+  try { const j = await (await fetch(`${n}/webhook/qdgz-statut`, { cache: 'no-store' })).json(); a = `N8N ✔ (${(j.missions || []).length} missions)` } catch (e) { a = 'N8N ✖ (lance LANCER-TOUT.bat, vérifie l\'adresse' + (API ? ' et la clé' : '') + ')' }
   try { const j = await (await fetch(`${o}/api/tags`)).json(); b = (j.models || []).some(m => m.name.startsWith('qwen2.5')) ? 'Ollama ✔ modèle prêt' : 'Ollama ✔ mais modèle en téléchargement' } catch (e) { b = 'Ollama ✖' }
   $('#cRes').textContent = a + ' · ' + b };
 const say = t => { $('#pRep').style.display = 'block'; $('#pRep').textContent = t };
@@ -816,7 +821,7 @@ r.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), .05), t = clock
   ctl.update(); comp.render(); drawLabels(); flare() });
 addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); r.setSize(innerWidth, innerHeight); comp.setSize(innerWidth, innerHeight) });
 log(`⚓ ${NOM_QG} : tout l'équipage est à bord. Clique sur une salle ou un pirate.`);
-if (location.protocol === 'https:' && HOTE === 'localhost' && !LS('qdgz.n8n')) log('🌐 Base en ligne : sur ton PC elle parle à N8N en local ; ailleurs, règle les adresses dans ⚙');
+if (!LOCAL && !API && !LS('qdgz.n8n')) log('🌐 Base en ligne : règle l\'adresse fixe du galion et la clé dans ⚙'); if (API && !CLE) log('🔑 Colle la clé secrète dans ⚙ pour piloter le galion');
 if (MOB && innerHeight > innerWidth) log('📱 Tourne ton téléphone en paysage pour profiter du galion');
 </script>
 </body>
