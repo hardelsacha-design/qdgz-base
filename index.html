@@ -123,12 +123,13 @@ const AGENTS = [
   { code: "REEL-03", fonction: "Héraut",          piece: "Salle du héraut",      etage: 2, couleur: "#ff9100", deco: "montage",  role: "Annonce l'armada au monde : mini-série YouTube Shorts, un épisode à la fois." },
   { code: "CASH-06", fonction: "Quartier-maître", piece: "Salle du trésor",      etage: 2, couleur: "#1de9b6", deco: "tresor",   role: "Garde et fait fructifier le butin : portefeuille de revenus passifs, suivi mensuel." },
   { code: "SHOP-07", fonction: "Marchand",        piece: "Comptoir",             etage: 2, couleur: "#b388ff", deco: "comptoir", role: "Vend les trésors du QDGZ : un produit numérique et sa fiche Payhip chaque semaine." },
+  { code: "ORGA-08", fonction: "Maître d'équipage", piece: "Poste d'équipage",   etage: 3, couleur: "#f06292", deco: "cartes",   role: "Tient le quotidien du bord : plan de la journée chaque matin, budget de la semaine, rappels et listes." },
 ];
 const SALLES = [
   { id: "cabine",    nom: "Cabine du capitaine",  etage: 1, couleur: "#ff2a2a", deco: "cabine",    info: "Les quartiers d'ULTRON : trône, carte de l'armada, coffre personnel." },
   { id: "conseil",   nom: "Salle du conseil",     etage: 1, couleur: "#e8b04a", deco: "conseil",   info: "La table ronde où ULTRON réunit les seconds. Écris un ordre à ULTRON : il le découpe et le répartit." },
   { id: "archives",  nom: "Archives · Obsidian",  etage: 2, couleur: "#a78bfa", deco: "archives",  info: "La mémoire de bord : fiches des agents, missions, livrables. C'est ton coffre Obsidian ULTRON-Vault.", lien: "obsidian://open?vault=ULTRON-Vault", lienTxt: "📓 Ouvrir le coffre" },
-  { id: "machines",  nom: "Salle des machines · N8N", etage: 3, couleur: "#ff7a2a", deco: "machines", info: "Le moteur du QDGZ : N8N réveille ULTRON toutes les 10 minutes, écrit le rapport du matin et relie la base au coffre.", lien: "N8N", lienTxt: "⚙ Ouvrir N8N" },
+  { id: "machines",  nom: "Salle des machines · N8N", etage: 3, couleur: "#ff7a2a", deco: "machines", info: "Le moteur du QDGZ : toutes les 10 minutes, N8N lance le moteur d'agents local (Ollama, sans Claude) qui fait les routines et les missions, écrit le rapport du matin et relie la base au coffre.", lien: "N8N", lienTxt: "⚙ Ouvrir N8N" },
   { id: "armurerie", nom: "Armurerie",            etage: 3, couleur: "#9aa4ae", deco: "armurerie", info: "Sabres, pistolets et boulets. Ici sont rangées les règles de bord : rien n'est publié, envoyé ou supprimé sans ton accord." },
   { id: "cambuse",   nom: "Cambuse",              etage: 3, couleur: "#f59e0b", deco: "cambuse",   info: "La cuisine de l'équipage. Les matelots y font la pause entre deux corvées." },
   { id: "atelier", nom: "Atelier des agents", etage: 1, couleur: "#38bdf8", deco: "atelier", info: "Le chantier du QDGZ : c'est ici qu'on fabrique et qu'on améliore les agents (nouvelles compétences, nouvelles procédures dans CLAUDE.md, nouveaux workflows)." },
@@ -461,7 +462,7 @@ const ROOMS = [], AG = [];
 const LV = { 1: { y: 13, h: 5.55 }, 2: { y: 7, h: 5.55 }, 3: { y: 1, h: 5.55 } };
 const LAYOUT = { 1: [['cabine', -31, -20], ['conseil', -20, -9], ['PROF-01', -9, 1], ['INK-04', 1, 11], ['HUNT-05', 11, 21], ['atelier', 21, 30]],
   2: [['GIT-02', -31, -20], ['REEL-03', -20, -9], ['archives', -9, 1], ['CASH-06', 1, 11], ['SHOP-07', 11, 21], ['infirmerie', 21, 29]],
-  3: [['machines', -30, -13], ['armurerie', -13, -3], ['cambuse', -3, 7], ['soute', 7, 18]] };
+  3: [['machines', -30, -17], ['ORGA-08', -17, -7], ['armurerie', -7, 1], ['cambuse', 1, 10], ['soute', 10, 18]] };
 const woodIn = new THREE.MeshStandardMaterial({ map: deckT, color: '#c9a07a', roughness: .8 });
 const wallIn = new THREE.MeshStandardMaterial({ map: deckT, color: '#8a5e3c', roughness: .85 });
 const lightsPos = MOB ? [[-14, 1], [6, 1], [-14, 2], [6, 2], [-8, 3]] : [[-25, 1], [-9, 1], [6, 1], [17, 1], [-25, 2], [-9, 2], [6, 2], [17, 2], [-20, 3], [-3, 3], [12, 3]];
@@ -619,10 +620,10 @@ function fillPanel() { const s = sel; if (!s) return;
   if (sel && sel.def && sel.def.id === 'infirmerie') $('#pR').innerHTML = sel.def.info + '<div class="k">Dernières erreurs des automatisations</div>' + (ERRS.length ? ERRS.map(e => `<div class="m" style="--s:#ef4444"><span title="${e.texte.replace(/"/g, '&quot;')}">${e.date} · ${e.texte}</span></div>`).join('') : `<div class="m" style="--s:#22c55e"><span>Aucune erreur récente ✔</span></div>`);
   if (sel && sel.def && sel.def.id === 'soute') $('#pR').innerHTML = sel.def.info + `<div class="k">${NLIV} livrable${NLIV > 1 ? 's' : ''} dans la soute</div>`;
   $('#pN8').href = N8N }
-const STC = { a_faire: '#8b5cf6', en_cours: '#22c55e', a_valider: '#ef4444', valide: '#64748b' }, STT = { a_faire: 'à faire', en_cours: 'en cours', a_valider: 'à valider', valide: 'validé' };
+const STC = { a_faire: '#8b5cf6', en_cours: '#22c55e', a_valider: '#ef4444', valide: '#64748b', bloquee: '#f97316' }, STT = { a_faire: 'à faire', en_cours: 'en cours', a_valider: 'à valider', valide: 'validé', bloquee: 'bloquée (voir Infirmerie)' };
 function mRow(m) { const ob = 'obsidian://open?vault=ULTRON-Vault&file=' + encodeURIComponent('Missions/' + m.file.replace(/\.md$/, ''));
   const lv = m.livrable ? `<a href="obsidian://open?vault=ULTRON-Vault&file=${encodeURIComponent(m.livrable.replace(/["'\[\]]/g, '').replace(/^\/+/, '').replace(/\.md$/, ''))}" title="Ouvrir le livrable">📦</a>` : '';
-  const act = m.statut === 'a_valider' ? `<button onclick="window.__val('${m.file.replace(/'/g, "\\'")}','valide')" title="Valider">✅</button><button onclick="window.__val('${m.file.replace(/'/g, "\\'")}','a_faire',1)" title="Refaire avec un commentaire">🔁</button>` : '';
+  const act = m.statut === 'a_valider' ? `<button onclick="window.__val('${m.file.replace(/'/g, "\\'")}','valide')" title="Valider">✅</button><button onclick="window.__val('${m.file.replace(/'/g, "\\'")}','a_faire',1)" title="Refaire avec un commentaire">🔁</button>` : m.statut === 'bloquee' ? `<button onclick="window.__val('${m.file.replace(/'/g, "\\'")}','a_faire')" title="Relancer la mission">🔄</button>` : '';
   return `<div class="m" style="--s:${STC[m.statut] || '#888'}"><span title="${m.file}"><b>${STT[m.statut] || m.statut}</b> · ${m.sujet}${sel === AU ? ' <small>(' + m.agent + ')</small>' : ''}</span>${lv}${act}<a href="${ob}" title="Ouvrir la mission dans Obsidian">📓</a></div>` }
 window.__val = async (file, statut, ask) => { let note = ''; if (ask) { note = prompt('Que faut-il refaire ou corriger ?') || ''; if (!note) return }
   try { const j = await (await fetch(`${N8N}/webhook/qdgz-valider?` + new URLSearchParams({ file, statut, note }))).json(); if (j.ok) { log(statut === 'valide' ? `✅ Mission validée : ${file}` : `🔁 Mission renvoyée à l'agent`); parle(statut === 'valide' ? 'Mission validée, capitaine.' : 'Bien reçu, la mission repart.'); poll() } else log('⚠ ' + (j.err || 'refus')) } catch (e) { log('⚠ N8N injoignable') } };
