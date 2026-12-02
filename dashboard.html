@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QDGZ · Tableau de bord des agents</title>
+<style>
+:root{--bg:#0b1020;--bg2:#121a30;--carte:#161f3a;--bord:#26335a;--txt:#e8ecf6;--doux:#93a0c0;--or:#e8b04a;--vert:#22c55e;--rouge:#ef4444;--violet:#8b5cf6;--orange:#f97316;--gris:#64748b;--r:14px}
+*{box-sizing:border-box}html,body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1d2a55 0,transparent 60%),var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+a{color:var(--or)}button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--bg2);border:1px solid var(--bord);border-radius:10px;padding:7px 12px;cursor:pointer;transition:.15s}button:hover{border-color:var(--or);color:#fff}
+button.or{background:linear-gradient(180deg,#f2c164,#d79a2e);color:#1b1200;border:0;font-weight:600}button.or:hover{filter:brightness(1.08)}
+button.mini{padding:4px 8px;border-radius:8px;font-size:12.5px}button:disabled{opacity:.5;cursor:wait}
+input,select,textarea{background:#0d1428;border:1px solid var(--bord);border-radius:10px;padding:8px 10px;width:100%;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--or)}
+textarea{min-height:90px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--bord);background:rgba(11,16,32,.85);backdrop-filter:blur(8px);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.08em}.logo b{color:var(--or);font-size:20px}.logo small{color:var(--doux);font-weight:500;letter-spacing:0}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.pill{font-size:12px;padding:4px 9px;border-radius:99px;border:1px solid var(--bord);color:var(--doux);display:flex;align-items:center;gap:6px}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--gris);display:inline-block}.pill.ok i{background:var(--vert)}.pill.ko i{background:var(--rouge)}.pill.wait i{background:var(--or)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+main{max-width:1320px;margin:0 auto;padding:20px 22px 60px}
+.ordre{display:flex;gap:10px;margin-bottom:16px}.ordre input{font-size:15px;padding:12px 14px}.ordre button{white-space:nowrap}
+#rep{color:var(--doux);margin:-8px 0 14px;min-height:18px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:18px}
+.kpi{background:var(--carte);border:1px solid var(--bord);border-radius:var(--r);padding:12px 14px;cursor:pointer}.kpi:hover{border-color:var(--or)}
+.kpi b{display:block;font-size:26px;font-weight:700}.kpi span{color:var(--doux);font-size:12.5px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;border-bottom:1px solid var(--bord)}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:10px 14px;color:var(--doux)}
+.tabs button.on{color:#fff;border-bottom-color:var(--or)}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.agent{background:var(--carte);border:1px solid var(--bord);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:9px;position:relative;overflow:hidden}
+.agent:before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c)}
+.agent.pause{opacity:.6}.agent h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}.agent h3 code{color:var(--c);font-weight:800}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--gris);flex:none}.dot.travail{background:var(--vert);box-shadow:0 0 0 4px rgba(34,197,94,.18)}.dot.attente{background:var(--rouge)}.dot.ligne{background:var(--violet)}
+.tache{color:var(--doux);font-size:13px;min-height:36px}
+.badges{display:flex;gap:5px;flex-wrap:wrap}.badge{font-size:11.5px;padding:2px 7px;border-radius:6px;background:#0d1428;border:1px solid var(--bord);color:var(--doux)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.stats div{background:#0d1428;border-radius:9px;padding:6px 2px}.stats b{display:block;font-size:16px}.stats span{font-size:11px;color:var(--doux)}
+.rout{font-size:12.5px;color:var(--doux);border-top:1px dashed var(--bord);padding-top:8px}.rout div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rout em{color:var(--or);font-style:normal}
+.agent .bas{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.nouveau{border-style:dashed;align-items:center;justify-content:center;cursor:pointer;min-height:200px;color:var(--doux);font-size:15px}.nouveau:hover{border-color:var(--or);color:#fff}
+.filtres{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}.filtres .chip{border-radius:99px;padding:5px 11px;font-size:13px}.chip.on{border-color:var(--or);color:#fff;background:#2a2410}
+.filtres select,.filtres input{width:auto;min-width:170px}
+table{width:100%;border-collapse:collapse;background:var(--carte);border:1px solid var(--bord);border-radius:var(--r);overflow:hidden}
+th,td{padding:9px 10px;border-bottom:1px solid var(--bord);text-align:left;vertical-align:middle}th{color:var(--doux);font-weight:500;font-size:12.5px;background:#121a33}tr:last-child td{border-bottom:0}
+tr:hover td{background:#1a2445}.st{font-size:12px;padding:2px 8px;border-radius:99px;white-space:nowrap;color:#fff}
+.st.a_faire{background:var(--violet)}.st.en_cours{background:var(--vert)}.st.a_valider{background:var(--rouge)}.st.valide{background:var(--gris)}.st.bloquee{background:var(--orange)}
+td .acts{display:flex;gap:4px;justify-content:flex-end}
+.journal{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}.boite{background:var(--carte);border:1px solid var(--bord);border-radius:var(--r);padding:14px}
+.boite h3{margin:0 0 10px;font-size:14px}pre.log{margin:0;max-height:520px;overflow:auto;font-size:12px;color:#c9d2ea;white-space:pre-wrap}
+.err{border-left:3px solid var(--rouge);padding:6px 10px;margin-bottom:8px;background:#0d1428;border-radius:6px;font-size:12.5px}.err b{color:var(--doux);font-weight:500}
+aside{position:fixed;top:0;right:0;height:100vh;width:min(720px,100vw);background:var(--bg2);border-left:1px solid var(--bord);transform:translateX(105%);transition:.25s;z-index:20;display:flex;flex-direction:column;box-shadow:-20px 0 60px rgba(0,0,0,.5)}
+aside.ouvert{transform:none}aside .tete{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--bord)}aside .tete h2{margin:0;font-size:16px;flex:1}
+aside .corps{padding:18px;overflow:auto;flex:1}aside .pied{padding:12px 18px;border-top:1px solid var(--bord);display:flex;gap:8px;flex-wrap:wrap}
+.voile{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:15;display:none}.voile.on{display:block}
+.champ{margin-bottom:12px}.champ label{display:block;font-size:12.5px;color:var(--doux);margin-bottom:4px}.champ small{color:var(--doux);font-size:11.5px}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}.coche{display:flex;align-items:center;gap:8px}.coche input{width:auto}
+.md{line-height:1.6}.md h1,.md h2,.md h3{margin:1em 0 .4em;line-height:1.25}.md h1{font-size:20px}.md h2{font-size:17px;color:var(--or)}.md h3{font-size:15px}
+.md table{margin:10px 0;font-size:13px}.md code{background:#0d1428;padding:1px 5px;border-radius:5px}.md pre{background:#0d1428;padding:10px;border-radius:8px;overflow:auto}
+.md blockquote{border-left:3px solid var(--or);margin:8px 0;padding:4px 12px;color:var(--doux)}.md hr{border:0;border-top:1px solid var(--bord)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2b52;border:1px solid var(--or);padding:10px 16px;border-radius:12px;z-index:30;display:none}
+.vide{color:var(--doux);text-align:center;padding:30px}
+#cleBox{max-width:460px;margin:12vh auto;background:var(--carte);border:1px solid var(--bord);border-radius:var(--r);padding:22px;display:none}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)}.journal{grid-template-columns:1fr}.deux{grid-template-columns:1fr}td:nth-child(5),th:nth-child(5){display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><b>QDGZ</b> Tableau de bord <small>· équipage d'ULTRON</small></div>
+  <div class="pills" id="pills"></div>
+  <div class="actions">
+    <button class="or" onclick="lancer()" title="Traiter les missions à faire maintenant">⚡ Lancer</button>
+    <button onclick="rapport()" title="Écrire le rapport du jour dans Obsidian">📜 Rapport</button>
+    <button onclick="location.href='index.html'" title="Retour à la base 3D">🏴‍☠️ Base 3D</button>
+    <button onclick="reglages()" title="Clé secrète et adresse">⚙</button>
+  </div>
+</header>
+
+<div id="cleBox">
+  <h2 style="margin-top:0">🔐 Clé du galion</h2>
+  <p style="color:var(--doux)">Colle ta clé secrète (ligne <code>QDGZ_CLE</code> du fichier <code>qg\qdgz.env</code>). Elle reste dans ce navigateur.</p>
+  <div class="champ"><label>Clé secrète</label><input id="cleIn" type="password" autocomplete="off"></div>
+  <div class="champ"><label>Adresse du galion (laisser vide si tu es sur la base)</label><input id="apiIn" placeholder="https://…ngrok-free.dev"></div>
+  <button class="or" onclick="sauverCle()">Entrer</button> <span id="cleErr" style="color:var(--rouge)"></span>
+</div>
+
+<main id="app" style="display:none">
+  <div class="ordre"><input id="ordreIn" placeholder="Donne un ordre à ULTRON… ex. « prépare une fiche sur les bases de données pour jeudi »" onkeydown="if(event.key==='Enter')envoyerOrdre()"><button class="or" id="ordreBtn" onclick="envoyerOrdre()">🏴‍☠️ Ordonner</button></div>
+  <div id="rep"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="tabs"><button class="on" data-t="agents" onclick="onglet('agents')">🤖 Agents</button><button data-t="missions" onclick="onglet('missions')">📜 Missions</button><button data-t="journal" onclick="onglet('journal')">🩺 Journal & infirmerie</button></div>
+  <section id="t-agents"><div class="grille" id="agents"></div></section>
+  <section id="t-missions" style="display:none">
+    <div class="filtres" id="filtres"></div>
+    <table><thead><tr><th>Créée</th><th>Agent</th><th>Mission</th><th>Statut</th><th>Durée</th><th></th></tr></thead><tbody id="mis"></tbody></table>
+  </section>
+  <section id="t-journal" style="display:none"><div class="journal"><div class="boite"><h3>Journal du moteur</h3><pre class="log" id="log"></pre></div><div class="boite"><h3>Infirmerie · dernières erreurs</h3><div id="errs"></div></div></div></section>
+</main>
+
+<div class="voile" id="voile" onclick="fermer()"></div>
+<aside id="tiroir"><div class="tete"><h2 id="tTitre"></h2><button onclick="fermer()">✕</button></div><div class="corps" id="tCorps"></div><div class="pied" id="tPied"></div></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- connexion (même clé que la base 3D) ----------
+const LS = k => { try { return localStorage.getItem(k) || '' } catch { return '' } }, SS = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const GALION = 'https://clever-bullwhip-radiantly.ngrok-free.dev';
+const LOCAL = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname), SURBASE = /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
+let API = (LS('qdgz.api') || (SURBASE ? location.origin : GALION)).replace(/\/+$/, ''), CLE = LS('qdgz.cle');
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function api(route, body) {
+  const r = await fetch(`${API}/api/moteur/${route}`, { method: body ? 'POST' : 'GET', headers: { 'x-qdgz-cle': CLE, 'ngrok-skip-browser-warning': '1', 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+  const j = await r.json().catch(() => ({ err: 'réponse illisible (HTTP ' + r.status + ')' }));
+  if (r.status === 401) { demanderCle('Clé refusée.'); throw new Error('clé') }
+  if (!r.ok) throw new Error(j.err || 'HTTP ' + r.status); return j;
+}
+function demanderCle(msg = '') { $('#app').style.display = 'none'; $('#cleBox').style.display = 'block'; $('#cleErr').textContent = msg; $('#cleIn').value = CLE; $('#apiIn').value = LS('qdgz.api') }
+function sauverCle() { CLE = $('#cleIn').value.trim(); SS('qdgz.cle', CLE); const a = $('#apiIn').value.trim().replace(/\/+$/, ''); SS('qdgz.api', a); API = a || (SURBASE ? location.origin : GALION); demarrer() }
+function reglages() { demanderCle() }
+function toast(t, ms = 2600) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = 'none', ms) }
+
+// ---------- état ----------
+let E = { agents: [], missions: [], erreurs: [], journal: [] }, FS = 'a_valider', FA = '', FQ = '', ONG = 'agents';
+const ST = { a_faire: 'à faire', en_cours: 'en cours', a_valider: 'à valider', valide: 'validée', bloquee: 'bloquée' };
+const couleur = c => { let h = 0; for (const x of c) h = (h * 31 + x.charCodeAt(0)) % 360; return `hsl(${h} 75% 62%)` };
+async function charger() {
+  try { E = await api('etat'); dessiner() } catch (e) { if (e.message !== 'clé') { $('#pills').innerHTML = `<span class="pill ko"><i></i>Moteur injoignable : ${esc(e.message)}</span>` } }
+}
+async function chargerSante() {
+  try { const s = await api('sante'); const p = (ok, t, w) => `<span class="pill ${ok ? 'ok' : w ? 'wait' : 'ko'}"><i></i>${t}</span>`;
+    $('#pills').innerHTML = p(true, E.travaille ? '⚙ moteur au travail' : 'moteur prêt') + p(s.ollama && s.modelePret, `Ollama · ${esc(s.modele)}`, s.ollama) + p(s.searx, 'recherche web') + p(s.n8n, 'N8N');
+  } catch {}
+}
+function dessiner() {
+  const M = E.missions, c = s => M.filter(m => m.statut === s).length, semaine = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+  const mins = M.map(m => m.minutes).filter(Boolean), moy = mins.length ? (mins.reduce((a, b) => a + b) / mins.length).toFixed(1) : '–';
+  $('#kpis').innerHTML = [['a_valider', c('a_valider'), 'à valider'], ['a_faire', c('a_faire'), 'à faire'], ['en_cours', c('en_cours'), 'en cours'], ['bloquee', c('bloquee'), 'bloquées'],
+    ['valide', M.filter(m => m.statut === 'valide' && m.cree >= semaine).length, 'validées (7 j)'], ['', moy, 'min / mission']]
+    .map(([s, n, t]) => `<div class="kpi" onclick="${s ? `FS='${s}';onglet('missions')` : ''}"><b style="color:${s === 'a_valider' && n ? 'var(--rouge)' : s === 'bloquee' && n ? 'var(--orange)' : ''}">${n}</b><span>${t}</span></div>`).join('');
+  dessinerAgents(); dessinerMissions(); dessinerJournal();
+}
+function routinesTxt(r) { return (r || '').split('\n').map(l => l.match(/^\s*[-*]\s*(.+?)\s+(\d{1,2}[:h]\d{2})\s*\|\s*([^|]+)/)).filter(Boolean).map(m => `<div>🕑 <em>${esc(m[1])} ${esc(m[2])}</em> · ${esc(m[3])}</div>`).join('') || '<div>Aucune routine : travaille sur ordre.</div>' }
+function dessinerAgents() {
+  $('#agents').innerHTML = E.agents.map(a => { const s = a.stats, etat = s.en_cours ? 'travail' : s.a_valider ? 'attente' : s.a_faire ? 'ligne' : '';
+    return `<div class="agent ${a.actif ? '' : 'pause'}" style="--c:${couleur(a.code)}">
+      <h3><span class="dot ${etat}"></span><code>${esc(a.code)}</code> ${esc(a.nom)}</h3>
+      <div class="tache">${esc(a.tache) || '<i>Tâche à définir</i>'}</div>
+      <div class="badges">${/web/.test(a.outils) ? '<span class="badge">🌐 web</span>' : ''}${/missions/.test(a.contexte) ? '<span class="badge">📋 voit les missions</span>' : ''}${a.modele ? `<span class="badge">🧠 ${esc(a.modele)}</span>` : ''}${a.exemple ? '<span class="badge">⭐ a un modèle</span>' : ''}${(a.memoire.match(/Leçon/g) || []).length ? `<span class="badge">🎓 ${(a.memoire.match(/Leçon/g) || []).length} leçon(s)</span>` : ''}${a.actif ? '' : '<span class="badge">⏸ en pause</span>'}</div>
+      <div class="stats"><div><b>${s.total}</b><span>missions</span></div><div><b style="color:${s.a_valider ? 'var(--rouge)' : ''}">${s.a_valider}</b><span>à valider</span></div><div><b>${s.taux == null ? '–' : s.taux + '%'}</b><span>validé 1er coup</span></div><div><b>${s.minutes ?? '–'}</b><span>min moy.</span></div></div>
+      <div class="rout">${routinesTxt(a.routines)}</div>
+      <div class="bas"><button class="mini or" onclick="nouvelleMission('${a.code}')">＋ Mission</button><button class="mini" onclick="editer('${a.code}')">✏️ Fiche</button><button class="mini" onclick="FA='${a.code}';FS='';onglet('missions')">📜 Missions</button><button class="mini" onclick="tester('${a.code}')" title="Lui donner une mission de démonstration">🧪 Tester</button><button class="mini" onclick="pause('${a.code}',${!a.actif})">${a.actif ? '⏸ Pause' : '▶ Reprendre'}</button></div>
+    </div>` }).join('') + `<div class="agent nouveau" onclick="editer('')">＋ Créer un nouvel agent</div>`;
+}
+function dessinerMissions() {
+  const chips = [['', 'Toutes'], ['a_valider', 'À valider'], ['a_faire', 'À faire'], ['en_cours', 'En cours'], ['bloquee', 'Bloquées'], ['valide', 'Validées']];
+  if (!$('#filtres').dataset.ok) { $('#filtres').dataset.ok = 1 }
+  $('#filtres').innerHTML = chips.map(([s, t]) => `<button class="chip ${FS === s ? 'on' : ''}" onclick="FS='${s}';dessinerMissions()">${t} <small>${s ? E.missions.filter(m => m.statut === s).length : E.missions.length}</small></button>`).join('') +
+    `<select onchange="FA=this.value;dessinerMissions()"><option value="">Tous les agents</option>${E.agents.map(a => `<option ${FA === a.code ? 'selected' : ''} value="${a.code}">${a.code} · ${esc(a.nom)}</option>`).join('')}</select>
+     <input placeholder="Chercher…" value="${esc(FQ)}" oninput="FQ=this.value;dessinerLignes()" > <button class="or" style="margin-left:auto" onclick="nouvelleMission('')">＋ Nouvelle mission</button>`;
+  dessinerLignes();
+}
+function dessinerLignes() {
+  const L = E.missions.filter(m => (!FS || m.statut === FS) && (!FA || m.agent === FA) && (!FQ || (m.sujet + m.file).toLowerCase().includes(FQ.toLowerCase())));
+  $('#mis').innerHTML = L.length ? L.map(m => { const f = esc(m.file).replace(/'/g, '&#39;');
+    return `<tr><td>${esc(m.cree)}</td><td><b style="color:${couleur(m.agent)}">${esc(m.agent)}</b></td><td>${esc(m.sujet)}${m.retours ? ` <span class="badge">🔁 ${m.retours}</span>` : ''}${m.source === 'routine' ? ' <span class="badge">🕑</span>' : ''}</td>
+    <td><span class="st ${m.statut}">${ST[m.statut] || esc(m.statut)}</span></td><td>${m.minutes ? m.minutes + ' min' : ''}</td>
+    <td><div class="acts">${m.livrable ? `<button class="mini" onclick="voir('${f}')">👁 Voir</button>` : `<button class="mini" onclick="voirMission('${f}')">📄</button>`}
+    ${m.statut === 'a_valider' ? `<button class="mini" onclick="statut('${f}','valide')" title="Valider">✅</button><button class="mini" onclick="refaire('${f}')" title="Refaire avec un retour">🔁</button>` : ''}
+    ${m.statut === 'bloquee' ? `<button class="mini" onclick="statut('${f}','a_faire')" title="Relancer">🔄</button>` : ''}</div></td></tr>` }).join('') : `<tr><td colspan="6" class="vide">Aucune mission ici.</td></tr>`;
+}
+function dessinerJournal() {
+  const l = $('#log'), bas = l.scrollTop + l.clientHeight >= l.scrollHeight - 20; l.textContent = E.journal.join('\n') || 'Le journal est vide.'; if (bas) l.scrollTop = l.scrollHeight;
+  $('#errs').innerHTML = E.erreurs.map(e => `<div class="err"><b>${esc(e.date)}</b><br>${esc(e.texte)}</div>`).join('') || '<div class="vide">Aucune erreur. 🏴‍☠️</div>';
+}
+function onglet(t) { ONG = t; document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); ['agents', 'missions', 'journal'].forEach(x => $('#t-' + x).style.display = x === t ? '' : 'none'); dessinerMissions() }
+
+// ---------- tiroir ----------
+function ouvrir(titre, corps, pied = '') { $('#tTitre').innerHTML = titre; $('#tCorps').innerHTML = corps; $('#tPied').innerHTML = pied; $('#tiroir').classList.add('ouvert'); $('#voile').classList.add('on') }
+function fermer() { $('#tiroir').classList.remove('ouvert'); $('#voile').classList.remove('on') }
+function md(t) {   // mini Markdown sûr (texte échappé d'abord)
+  t = esc(t.replace(/^---[\s\S]*?\n---\n/, '')); const blocs = []; t = t.replace(/```[\s\S]*?```/g, m => (blocs.push('<pre>' + m.slice(3, -3).replace(/^\w*\n/, '') + '</pre>'), `\u0000${blocs.length - 1}\u0000`));
+  const inl = s => s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\W)\*(?!\s)(.+?)\*(?=\W|$)/g, '$1<i>$2</i>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, a, b) => `<u>${b || a}</u>`);
+  const L = t.split('\n'), o = []; let i = 0;
+  while (i < L.length) { const l = L[i];
+    if (/^\|.*\|\s*$/.test(l) && /^\|[\s:|-]+\|\s*$/.test(L[i + 1] || '')) { const row = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => inl(c.trim()));
+      let h = `<table><tr>${row(l).map(c => `<th>${c}</th>`).join('')}</tr>`; i += 2; while (i < L.length && /^\|/.test(L[i])) { h += `<tr>${row(L[i]).map(c => `<td>${c}</td>`).join('')}</tr>`; i++ } o.push(h + '</table>'); continue }
+    if (/^\s*([-*]|\d+\.)\s+/.test(l)) { const ol = /^\s*\d+\./.test(l); let h = ''; while (i < L.length && /^\s*([-*]|\d+\.)\s+/.test(L[i])) { h += `<li>${inl(L[i].replace(/^\s*([-*]|\d+\.)\s+/, '').replace(/^\[ \]/, '☐').replace(/^\[x\]/i, '☑'))}</li>`; i++ } o.push(ol ? `<ol>${h}</ol>` : `<ul>${h}</ul>`); continue }
+    let m; if (m = l.match(/^(#{1,4})\s+(.*)/)) o.push(`<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`); else if (/^&gt;\s?/.test(l)) o.push(`<blockquote>${inl(l.replace(/^&gt;\s?/, ''))}</blockquote>`);
+    else if (/^-{3,}\s*$/.test(l)) o.push('<hr>'); else if (l.trim()) o.push(`<p>${inl(l)}</p>`); i++ }
+  return o.join('\n').replace(/\u0000(\d+)\u0000/g, (_, n) => blocs[n]);
+}
+async function voir(file) {
+  const m = E.missions.find(x => x.file === file); if (!m) return; ouvrir(`<b style="color:${couleur(m.agent)}">${m.agent}</b> · ${esc(m.sujet)}`, '<div class="vide">Chargement…</div>');
+  try { const f = await api(`fichier?type=livrable&nom=${encodeURIComponent(m.livrable)}`); const f2 = esc(file).replace(/'/g, '&#39;');
+    $('#tCorps').innerHTML = `<div class="md">${md(f.texte)}</div>`;
+    $('#tPied').innerHTML = (m.statut === 'a_valider' ? `<button class="or" onclick="statut('${f2}','valide',1)">✅ Valider</button><button onclick="refaire('${f2}')">🔁 Refaire avec un retour</button>` : '') +
+      `<button onclick="exemple('${m.agent}','${esc(m.livrable).replace(/'/g, '&#39;')}')" title="L'agent imitera ce livrable">⭐ En faire le modèle de ${m.agent}</button><a href="obsidian://open?vault=ULTRON-Vault&file=${encodeURIComponent('Livrables/' + m.livrable)}"><button>📓 Obsidian</button></a>`;
+  } catch (e) { $('#tCorps').innerHTML = `<div class="vide">${esc(e.message)}</div>` }
+}
+async function voirMission(file) { ouvrir('Mission', '<div class="vide">Chargement…</div>'); try { const f = await api(`fichier?type=mission&nom=${encodeURIComponent(file)}`); $('#tCorps').innerHTML = `<div class="md">${md(f.texte)}</div>` } catch (e) { $('#tCorps').innerHTML = esc(e.message) } }
+
+// ---------- actions ----------
+async function action(fn, ok) { try { const r = await fn(); if (ok) toast(ok); await charger(); return r } catch (e) { if (e.message !== 'clé') toast('⚠️ ' + e.message, 4000) } }
+const statut = (file, s, fermerApres) => action(() => api('statut', { file, statut: s }), s === 'valide' ? '✅ Validée' : '🔄 Relancée').then(() => fermerApres && fermer());
+function refaire(file) {
+  ouvrir('🔁 Refaire la mission', `<p style="color:var(--doux)">Dis à l'agent ce qui ne va pas. Ton retour devient aussi une <b>leçon durable</b> dans sa mémoire : il ne refera pas l'erreur.</p><div class="champ"><textarea id="note" style="min-height:140px;font-family:inherit" placeholder="ex. Trop long. Mets un tableau et seulement des offres en Guadeloupe."></textarea></div>`,
+    `<button class="or" onclick="envoyerRetour('${esc(file).replace(/'/g, '&#39;')}')">Renvoyer à l'agent</button>`); setTimeout(() => $('#note').focus(), 200);
+}
+async function envoyerRetour(file) { const note = $('#note').value.trim(); if (!note) return toast('Écris un retour.'); await action(() => api('statut', { file, statut: 'a_faire', note }), '🔁 Renvoyée avec ton retour'); fermer() }
+const exemple = (agent, livrable) => action(() => api('exemple', { agent, livrable }), `⭐ ${agent} imitera ce livrable`);
+const lancer = () => action(() => api('lancer', {}), '⚡ Le moteur traite les missions');
+const rapport = () => action(() => api('rapport', {}), '📜 Rapport en cours d\'écriture dans Obsidian');
+const pause = (code, actif) => action(() => api('agent', { code, actif }), actif ? '▶ Agent repris' : '⏸ Routines en pause');
+async function tester(code) { const a = E.agents.find(x => x.code === code); await action(() => api('mission', { agent: code, sujet: 'Test de ' + a.nom, consigne: `Mission de démonstration : montre en un livrable court et complet ce que tu sais faire pour ta tâche (« ${a.tache} »). Respecte ta procédure locale.`, source: 'test', lancer: true }), `🧪 Test lancé pour ${code} (quelques minutes)`) }
+function nouvelleMission(code) {
+  ouvrir('＋ Nouvelle mission', `<div class="champ"><label>Agent</label><select id="nmA">${E.agents.map(a => `<option value="${a.code}" ${a.code === code ? 'selected' : ''}>${a.code} · ${esc(a.nom)}</option>`).join('')}</select></div>
+    <div class="champ"><label>Sujet (court)</label><input id="nmS" placeholder="ex. Fiche SQL jointures"></div>
+    <div class="champ"><label>Consigne détaillée (colle ici ton cours, ton brief, tes infos…)</label><textarea id="nmC" style="min-height:220px;font-family:inherit"></textarea></div>
+    <label class="coche"><input type="checkbox" id="nmL" checked> La traiter tout de suite</label>`, `<button class="or" onclick="creerMission()">Confier la mission</button>`);
+}
+async function creerMission() { const b = { agent: $('#nmA').value, sujet: $('#nmS').value.trim(), consigne: $('#nmC').value.trim(), lancer: $('#nmL').checked }; if (!b.sujet) return toast('Donne un sujet.'); await action(() => api('mission', b), `📜 Mission confiée à ${b.agent}`); fermer() }
+async function envoyerOrdre() {
+  const t = $('#ordreIn').value.trim(); if (!t) return; $('#ordreBtn').disabled = true; $('#rep').textContent = '🏴‍☠️ ULTRON réfléchit… (cerveau local, 10 à 60 s)';
+  try { const o = await api('ordre', { texte: t }); $('#rep').innerHTML = `🏴‍☠️ <b>ULTRON</b> : ${esc(o.reponse)} → mission confiée à <b style="color:${couleur(o.agent)}">${esc(o.agent)}</b> (« ${esc(o.sujet)} »)`; $('#ordreIn').value = ''; charger() }
+  catch (e) { $('#rep').textContent = '⚠️ ' + e.message } finally { $('#ordreBtn').disabled = false }
+}
+
+// ---------- éditeur d'agent ----------
+const MODELE_PROC = `1. Lis la consigne et repère ce qui est attendu.
+2. …
+3. Termine par une liste « À finir à la main » si un geste humain est nécessaire.`;
+function editer(code) {
+  EC = code; const a = E.agents.find(x => x.code === code) || { code: '', nom: '', salle: '', tache: '', outils: '', recherche: '', contexte: '', modele: '', actif: true, procedure: MODELE_PROC, routines: '', memoire: '', exemple: '' }, neuf = !code;
+  const ch = (id, lab, v, aide = '', type = 'input') => `<div class="champ"><label>${lab}</label>${type === 'input' ? `<input id="${id}" value="${esc(v)}">` : `<textarea id="${id}">${esc(v)}</textarea>`}${aide ? `<small>${aide}</small>` : ''}</div>`;
+  ouvrir(neuf ? '＋ Nouvel agent' : `✏️ Fiche de <b style="color:${couleur(code)}">${code}</b>`,
+    `<div class="deux">${neuf ? ch('eCode', 'Code', '', 'Format ABC-09 (lettres, tiret, 2 chiffres)') : `<div class="champ"><label>Code</label><input value="${code}" disabled></div>`}${ch('eNom', 'Nom', a.nom)}</div>
+    ${ch('eTache', 'Tâche unique (une phrase : ce qu\'il produit)', a.tache)}
+    <div class="deux">${ch('eSalle', 'Salle du galion', a.salle)}<div class="champ"><label>Cerveau</label><select id="eMod"><option value="">Par défaut (${esc(E.modele)})</option>${(E.modeles || []).map(m => `<option ${a.modele === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div></div>
+    <div class="deux"><label class="coche"><input type="checkbox" id="eWeb" ${/web/.test(a.outils) ? 'checked' : ''}> 🌐 Recherche web (SearXNG)</label><label class="coche"><input type="checkbox" id="eCtx" ${/missions/.test(a.contexte) ? 'checked' : ''}> 📋 Voit les missions de l'équipage</label></div>
+    ${ch('eRech', 'Recherches web fixes (séparées par |)', a.recherche, 'ex. alternance informatique Guadeloupe site:fr.indeed.com | … — vide = l\'agent choisit')}
+    ${ch('eProc', 'Procédure locale — les étapes que l\'agent suit à chaque mission', a.procedure, 'Courtes, numérotées, concrètes : format du livrable, longueur, ce qu\'il ne doit jamais faire. C\'est le levier n°1 de qualité.', 'ta')}
+    ${ch('eRout', 'Routines — missions automatiques', a.routines, 'Une par ligne : <code>- lun,jeu 07:30 | sujet | consigne</code> · jours : <code>tous</code>, <code>lun-ven</code>, <code>sam</code>, ou <code>1</code> (le 1er du mois)', 'ta')}
+    ${ch('eMem', 'Mémoire — faits durables et leçons apprises', a.memoire, 'Les « Leçon » sont ajoutées automatiquement quand tu demandes de refaire avec un retour.', 'ta')}
+    ${ch('eEx', 'Exemple de bon livrable (l\'agent imite sa forme)', a.exemple, 'Rempli par ⭐ depuis un livrable, ou colle le tien.', 'ta')}
+    <label class="coche"><input type="checkbox" id="eAct" ${a.actif ? 'checked' : ''}> Actif (ses routines tournent)</label>
+    ${neuf ? '<p style="color:var(--doux);font-size:12.5px">Il travaille dès l\'enregistrement (missions, ordres d\'ULTRON, routines). Pour lui donner sa salle dans le galion 3D, demande-le à Claude.</p>' : ''}`,
+    `<button class="or" onclick="sauverAgent(${neuf})">💾 Enregistrer la fiche</button>${neuf ? '' : `<button onclick="sauverAgent(false,true)">🧪 Enregistrer puis tester</button>`}`);
+}
+let EC = '';
+async function sauverAgent(neuf, ensuite) {
+  const v = id => $('#' + id).value, code = neuf ? v('eCode').trim().toUpperCase() : EC;
+  if (!/^[A-Z]{2,8}-\d{2}$/.test(code)) return toast('Code invalide : ex. ABC-09');
+  if (neuf && E.agents.some(a => a.code === code)) return toast('Ce code existe déjà.');
+  const b = { code, nom: v('eNom'), tache: v('eTache'), salle: v('eSalle'), modele: v('eMod'), outils: $('#eWeb').checked ? 'web' : '', contexte: $('#eCtx').checked ? 'missions' : '', recherche: v('eRech'),
+    procedure: v('eProc'), routines: v('eRout'), memoire: v('eMem'), exemple: v('eEx'), actif: $('#eAct').checked };
+  if (!b.nom || !b.tache) return toast('Nom et tâche obligatoires.');
+  await action(() => api('agent', b), `💾 Fiche ${code} enregistrée`); fermer(); if (ensuite) tester(code);
+}
+
+// ---------- démarrage ----------
+async function demarrer() { if (!CLE) return demanderCle(); $('#cleBox').style.display = 'none'; $('#app').style.display = ''; await charger(); chargerSante() }
+setInterval(() => CLE && !document.hidden && charger(), 15e3); setInterval(() => CLE && !document.hidden && chargerSante(), 60e3);
+demarrer();
+</script>
+</body>
+</html>
