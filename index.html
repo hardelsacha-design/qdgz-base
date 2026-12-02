@@ -109,7 +109,8 @@ const LS = k => { try { return localStorage.getItem(k) || '' } catch (e) { retur
 const clean = u => u.trim().replace(/\/+$/, '');
 { const f0 = window.fetch.bind(window); window.fetch = (u, o = {}) => { if (typeof API === 'string' && API && String(u).startsWith(API)) { o = { ...o, mode: 'cors', headers: { ...(o.headers || {}), 'x-qdgz-cle': CLE, 'ngrok-skip-browser-warning': '1' } } } return f0(u, o) } }
 const LOCAL = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname), SURTUNNEL = !LOCAL && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
-let API = clean(LS('qdgz.api')) || (SURTUNNEL ? location.origin : ''), CLE = LS('qdgz.cle');
+const GALION = 'https://clever-bullwhip-radiantly.ngrok-free.dev';
+let API = clean(LS('qdgz.api')) || (SURTUNNEL ? location.origin : /github\.io$/.test(location.hostname) ? GALION : ''), CLE = LS('qdgz.cle');
 let N8N = API ? API + '/api/n8n' : clean(LS('qdgz.n8n')) || `http://${HOTE}:5678`, OLL = API ? API + '/api/ollama' : clean(LS('qdgz.ollama')) || `http://${HOTE}:11434`, VOIX = LS('qdgz.voix') === '1', LEGER = LS('qdgz.leger') === '1';
 const CAPITAINE = { code: "ULTRON", fonction: "Capitaine", piece: "Passerelle", couleur: "#ff2a2a",
   role: "Capitaine du QDGZ : reçoit les ordres de Sacha, les répartit entre les salles, surveille l'avancement et fait le rapport." };
